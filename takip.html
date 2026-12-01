@@ -100,19 +100,34 @@ function render(o) {
   top.append(left, right);
   r.append(top);
 
+  const returned = o.status === 'İade Edildi';
   const ol = el('ol', 'steps');
   const times = {};
   (o.history || []).forEach(h => { times[h.status] = h.at; });
   if (!times['Kabul Edildi'] && o.createdAt) times['Kabul Edildi'] = o.createdAt;
   const fmtShort = (t) => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  STATUSES.forEach((s, i) => {
-    const li = el('li', i < idx ? 'done' : i === idx ? 'done now' : '', s);
-    if (i <= idx && times[s]) li.append(el('small', '', fmtShort(times[s])));
-    ol.append(li);
-  });
+  if (returned) {
+    // İade edilen cihazda sabit adımlar yerine gerçekleşen adımlar gösterilir
+    const seen = [];
+    (o.history || []).forEach(h => { if (!seen.includes(h.status)) seen.push(h.status); });
+    if (!seen.length) seen.push('Kabul Edildi');
+    seen.forEach((s, i) => {
+      const li = el('li', i === seen.length - 1 ? 'done now' : 'done', s);
+      if (times[s]) li.append(el('small', '', fmtShort(times[s])));
+      ol.append(li);
+    });
+  } else {
+    STATUSES.forEach((s, i) => {
+      const li = el('li', i < idx ? 'done' : i === idx ? 'done now' : '', s);
+      if (i <= idx && times[s]) li.append(el('small', '', fmtShort(times[s])));
+      ol.append(li);
+    });
+  }
   r.append(ol);
 
-  if (o.status === 'Müşteri Onayı Bekliyor' && !o.approved) {
+  if (returned) {
+    r.append(el('div', 'note amber', 'Cihazınız tamir edilmeden iade edilmiştir.' + (o.returnReason ? ' Neden: ' + o.returnReason : '')));
+  } else if (o.status === 'Müşteri Onayı Bekliyor' && !o.approved) {
     r.append(el('div', 'note amber', 'Cihazınız için fiyat onayınız bekleniyor. Lütfen bizi arayarak onay verin.'));
   } else if (o.status === 'Hazır') {
     r.append(el('div', 'note green', 'Cihazınız hazır. Teslim almak için bekliyoruz.'));
@@ -129,7 +144,8 @@ function render(o) {
   grid.append(price, warr);
   r.append(grid);
 
-  if (o.issueDesc) { const d = el('div', 'issue'); d.append(el('b', '', 'Yapılan / planlanan işlem: '), document.createTextNode(o.issueDesc)); r.append(d); }
+  if (o.diagnosis) { const d = el('div', 'issue'); d.append(el('b', '', 'Arıza tespiti: '), document.createTextNode(o.diagnosis)); r.append(d); }
+  if (o.issueDesc) { const d = el('div', 'issue'); d.append(el('b', '', 'Bildirilen sorun: '), document.createTextNode(o.issueDesc)); r.append(d); }
   r.classList.remove('hide');
   r.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
