@@ -382,7 +382,7 @@
         <!-- Durum Filtresi & Görünüm Modu -->
         <div class="flex flex-wrap items-center gap-2">
           <select id="statusFilter" onchange="renderOrders()" class="bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 outline-none cursor-pointer flex-1 sm:flex-none">
-            <option value="ALL">Tüm Durumlar (Aktif + Teslim)</option>
+            <option value="ALL">Tüm Durumlar (Aktif + Kapanan)</option>
             <option value="ACTIVE" selected>Sadece Servisteki Aktifler</option>
             <option value="Kabul Edildi">Kabul Edildi</option>
             <option value="İnceleniyor">İnceleniyor</option>
@@ -391,6 +391,7 @@
             <option value="Tamirde">Tamirde</option>
             <option value="Hazır">Hazır</option>
             <option value="Teslim Edildi">Teslim Edildi</option>
+            <option value="İade Edildi">İade Edildi</option>
           </select>
 
           <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
@@ -577,6 +578,45 @@
   </div>
   <div id="userPill" class="no-print"><i class="fa-solid fa-user"></i><span id="userPillName"></span><button type="button" onclick="logout()">Çıkış</button></div>
 
+  <!-- Arıza tespiti & fiyat -->
+  <div id="diagModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm overflow-y-auto">
+    <div class="min-h-screen px-4 py-6 flex items-center justify-center">
+      <form onsubmit="saveDiagnosis(event)" class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full shadow-2xl p-6 space-y-4">
+        <input type="hidden" id="diagOrderId" value="" />
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-white flex items-center gap-2"><i class="fa-solid fa-stethoscope text-blue-400"></i> Arıza Tespiti &amp; Fiyat</h3>
+            <p id="diagTitle" class="text-xs text-slate-400 mt-0.5"></p>
+          </div>
+          <button type="button" onclick="closeDiagModal()" class="text-slate-400 hover:text-white p-1.5" aria-label="Kapat"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <p class="text-xs text-slate-400"><strong class="text-slate-300">Müşteri şikayeti:</strong> <span id="diagComplaint"></span></p>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Tespit Edilen Arıza</label>
+          <div class="flex flex-wrap gap-1.5 mb-2">
+            <button type="button" onclick="addDiagChip('Ekran arızalı')" class="text-[11px] px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 border border-blue-500/20">+ Ekran</button>
+            <button type="button" onclick="addDiagChip('Batarya ömrünü tamamlamış')" class="text-[11px] px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 border border-blue-500/20">+ Batarya</button>
+            <button type="button" onclick="addDiagChip('Şarj soketi arızalı')" class="text-[11px] px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 border border-blue-500/20">+ Şarj soketi</button>
+            <button type="button" onclick="addDiagChip('Anakart arızası')" class="text-[11px] px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 border border-blue-500/20">+ Anakart</button>
+            <button type="button" onclick="addDiagChip('Sıvı teması hasarı')" class="text-[11px] px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 border border-blue-500/20">+ Sıvı teması</button>
+            <button type="button" onclick="addDiagChip('Yazılım hatası')" class="text-[11px] px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 border border-blue-500/20">+ Yazılım</button>
+          </div>
+          <textarea id="diagText" rows="3" placeholder="Örn: Ekran paneli kırık, dokunmatik çalışmıyor. Değişim gerekir." class="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"></textarea>
+          <p class="text-[11px] text-slate-500 mt-1">Bu yazı müşteriye giden WhatsApp mesajında ve takip sayfasında görünür.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Müşteri Fiyatı (₺)</label>
+          <input type="number" id="diagPrice" min="0" step="1" placeholder="Henüz belirlenmedi" class="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-sm font-bold text-emerald-400 outline-none disabled:opacity-50" />
+          <p id="diagPriceNote" class="text-[11px] text-slate-500 mt-1"></p>
+        </div>
+        <div class="flex gap-2 justify-end pt-1">
+          <button type="button" onclick="closeDiagModal()" class="px-4 py-2 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-sm">Vazgeç</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Fotoğraf görüntüleyici -->
   <div id="photoModal" class="fixed inset-0 z-[60] hidden bg-slate-950/90 overflow-y-auto" onclick="if(event.target===this)closePhotoViewer()">
     <div class="min-h-screen px-4 py-6 flex items-center justify-center">
@@ -741,7 +781,7 @@
           <!-- 4. Arıza Tanımı & Hızlı Şablonlar -->
           <div>
             <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-              <label class="text-xs font-semibold text-slate-300">Arıza Tanımı & Yapılacak İşlem *</label>
+              <label class="text-xs font-semibold text-slate-300">Müşteri Şikayeti / İstenen İşlem *</label>
               <div class="flex flex-wrap gap-1.5">
                 <button type="button" onclick="applyPreset('Ekran Değişimi (Orijinal)', null, null)" class="text-[11px] px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-colors">+ Ekran Orijinal</button>
                 <button type="button" onclick="applyPreset('Ekran Değişimi (Orta Kalite)', null, null)" class="text-[11px] px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-colors">+ Ekran Orta Kalite</button>
@@ -751,7 +791,7 @@
                 <button type="button" onclick="applyPreset('Sıvı Teması & Anakart Temizliği', 150, 800)" class="text-[11px] px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-colors">+ Sıvı Teması</button>
               </div>
             </div>
-            <textarea id="issueDesc" rows="2" required placeholder="Müşteri şikayeti ve tespit edilen arıza..." class="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"></textarea>
+            <textarea id="issueDesc" rows="2" required placeholder="Müşterinin bildirdiği sorun veya istediği işlem..." class="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"></textarea>
           </div>
 
           <!-- 5. Fiyatlandırma & Garanti -->
@@ -1199,8 +1239,11 @@
       'Parça Bekleniyor',
       'Tamirde',
       'Hazır',
-      'Teslim Edildi'
+      'Teslim Edildi',
+      'İade Edildi'
     ];
+    // Süreci kapanmış (aktif sayılmayan) durumlar
+    const CLOSED_STATUSES = ['Teslim Edildi', 'İade Edildi'];
 
     const STATUS_STYLES = {
       'Kabul Edildi': { bg: 'bg-slate-700/40', text: 'text-slate-200', border: 'border-slate-600/50', dot: 'bg-slate-400' },
@@ -1209,7 +1252,8 @@
       'Parça Bekleniyor': { bg: 'bg-purple-500/15', text: 'text-purple-300', border: 'border-purple-500/30', dot: 'bg-purple-400' },
       'Tamirde': { bg: 'bg-blue-500/15', text: 'text-blue-300', border: 'border-blue-500/30', dot: 'bg-blue-400' },
       'Hazır': { bg: 'bg-emerald-500/15', text: 'text-emerald-300', border: 'border-emerald-500/30', dot: 'bg-emerald-400' },
-      'Teslim Edildi': { bg: 'bg-slate-800/60', text: 'text-slate-400', border: 'border-slate-700/60', dot: 'bg-slate-500' }
+      'Teslim Edildi': { bg: 'bg-slate-800/60', text: 'text-slate-400', border: 'border-slate-700/60', dot: 'bg-slate-500' },
+      'İade Edildi': { bg: 'bg-rose-500/15', text: 'text-rose-300', border: 'border-rose-500/30', dot: 'bg-rose-400' }
     };
 
     const STORAGE_KEY_ORDERS = 'mermer_iletisim_orders_v1';
@@ -1559,7 +1603,7 @@
 
     // --- DASHBOARD İSTATİSTİKLERİ ---
     function updateDashboardStats() {
-      const activeOrders = orders.filter(o => o.status !== 'Teslim Edildi');
+      const activeOrders = orders.filter(o => !CLOSED_STATUSES.includes(o.status));
       const approvalOrders = orders.filter(o => o.status === 'Müşteri Onayı Bekliyor');
       const readyOrders = orders.filter(o => o.status === 'Hazır');
 
@@ -1584,7 +1628,7 @@
       return orders.filter(o => {
         const matchesStatus = 
           statusFilter === 'ALL' ? true :
-          statusFilter === 'ACTIVE' ? o.status !== 'Teslim Edildi' :
+          statusFilter === 'ACTIVE' ? !CLOSED_STATUSES.includes(o.status) :
           o.status === statusFilter;
 
         const matchesQuery = !query || 
@@ -1694,7 +1738,7 @@
     function createOrderCardHTML(order) {
       const st = STATUS_STYLES[order.status] || STATUS_STYLES['Kabul Edildi'];
       const daysText = getDaysInService(order.createdAt);
-      const isDelayed = (Date.now() - order.createdAt) > (3 * 24 * 60 * 60 * 1000) && order.status !== 'Teslim Edildi';
+      const isDelayed = (Date.now() - order.createdAt) > (3 * 24 * 60 * 60 * 1000) && !CLOSED_STATUSES.includes(order.status);
 
       return `
         <div class="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-5 shadow-sm transition-all flex flex-col justify-between gap-4">
@@ -1736,14 +1780,15 @@
               </div>
               <div class="text-right">
                 <span class="text-lg font-extrabold text-white block">${formatCurrency(order.customerPrice)}</span>
-                ${order.approved ? '' : `<button onclick="updateOrderPrice('${order.id}')" class="mt-1 text-[10px] font-semibold text-blue-300 hover:text-blue-200 flex items-center gap-1 ml-auto" title="Onaydan önce fiyatı güncelle"><i class="fa-solid fa-pen"></i> Fiyatı güncelle</button>`}
+                <button onclick="openDiagModal('${order.id}')" class="mt-1 text-[10px] font-semibold text-blue-300 hover:text-blue-200 flex items-center gap-1 ml-auto" title="Arıza tespiti ve fiyat"><i class="fa-solid fa-stethoscope"></i> ${order.diagnosis ? 'Tespit / Fiyat' : 'Arıza tespiti / Fiyat'}</button>
               </div>
             </div>
 
             <!-- Arıza Açıklaması -->
             <p class="text-xs text-slate-300 bg-slate-950/70 border border-slate-800/80 rounded-xl p-3 mt-3 leading-relaxed">
-              <strong class="text-slate-400">Arıza:</strong> ${order.issueDesc}
+              <strong class="text-slate-400">Şikayet:</strong> ${order.issueDesc}
             </p>
+            ${order.diagnosis ? `<p class="text-xs text-emerald-200 bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3 mt-2 leading-relaxed"><strong class="text-emerald-300">Arıza tespiti:</strong> ${order.diagnosis.replace(/</g, '&lt;')}</p>` : ''}
 
             ${historyHTML(order)}
 
@@ -1804,8 +1849,9 @@
             <p class="text-[11px] text-slate-400">${order.customerName}</p>
           </div>
           <p class="text-[11px] text-slate-300 line-clamp-2">${order.issueDesc}</p>
+          ${order.diagnosis ? `<p class="text-[11px] text-emerald-300 line-clamp-2"><strong>Tespit:</strong> ${order.diagnosis.replace(/</g, '&lt;')}</p>` : ''}
           <div class="flex items-center justify-between pt-2 border-t border-slate-800/80">
-            <span class="text-xs font-bold text-emerald-400">${formatCurrency(order.customerPrice)}${order.approved ? '' : ` <button onclick="updateOrderPrice('${order.id}')" class="ml-1 text-blue-400 hover:text-blue-300" title="Fiyatı güncelle"><i class="fa-solid fa-pen text-[10px]"></i></button>`}</span>
+            <span class="text-xs font-bold text-emerald-400">${formatCurrency(order.customerPrice)}<button onclick="openDiagModal('${order.id}')" class="ml-1 text-blue-400 hover:text-blue-300" title="Arıza tespiti ve fiyat"><i class="fa-solid fa-stethoscope text-[10px]"></i></button></span>
             <div class="flex items-center gap-1">
               <button onclick="sendWhatsAppMessage('${order.id}')" class="p-1.5 rounded bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25" title="WhatsApp"><i class="fa-brands fa-whatsapp text-xs"></i></button>
               <button onclick="openReceiptModal('${order.id}')" class="p-1.5 rounded bg-blue-500/15 text-blue-400 hover:bg-blue-500/25" title="Fiş"><i class="fa-solid fa-print text-xs"></i></button>
@@ -1824,47 +1870,77 @@
       return (order.history && order.history.length) ? order.history : [{ status: 'Kabul Edildi', at: order.createdAt, by: order.receivedBy || '' }];
     }
 
-    function pushHistory(order, status) {
+    function pushHistory(order, status, note) {
       if (!order.history || !order.history.length) order.history = [{ status: 'Kabul Edildi', at: order.createdAt, by: order.receivedBy || '' }];
-      order.history.push({ status, at: Date.now(), by: currentUser || '' });
+      const entry = { status, at: Date.now(), by: currentUser || '' };
+      if (note) entry.note = note;
+      order.history.push(entry);
     }
 
     function historyHTML(order) {
       const h = historyOf(order);
-      const rows = h.slice().reverse().map(x => `<li><span class="text-slate-300">${x.status}</span> • ${new Date(x.at).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${x.by ? ' • ' + x.by : ''}</li>`).join('');
+      const rows = h.slice().reverse().map(x => `<li><span class="text-slate-300">${x.status}</span> • ${new Date(x.at).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${x.by ? ' • ' + x.by : ''}${x.note ? ' • <em>' + x.note.replace(/</g, '&lt;') + '</em>' : ''}</li>`).join('');
       return `<details class="mt-3 text-[11px] text-slate-400"><summary class="cursor-pointer select-none">Durum geçmişi (${h.length})</summary><ul class="mt-1.5 space-y-0.5 pl-1">${rows}</ul></details>`;
     }
 
     function changeOrderStatus(id, newStatus) {
       const order = orders.find(o => o.id === id);
       if (!order) return;
-      if (order.status !== newStatus) pushHistory(order, newStatus);
+      let note = '';
+      if (newStatus === 'İade Edildi' && order.status !== newStatus) {
+        const reason = prompt(`${order.trackingNo} cihazı tamir edilmeden iade ediliyor.\nİade nedeni (örn. müşteri vazgeçti, tamir edilemiyor):`, '');
+        if (reason === null) { renderOrders(); return; }
+        note = reason.trim();
+        order.returnReason = note;
+      }
+      if (order.status !== newStatus) pushHistory(order, newStatus, note);
       order.status = newStatus;
       saveOrders();
       renderOrders();
       showToast(`${order.trackingNo} durumu "${newStatus}" olarak güncellendi.`);
     }
 
-    // Müşteri fiyatı sadece onaydan ÖNCE güncellenebilir
-    function updateOrderPrice(id) {
-      const order = orders.find(o => o.id === id);
-      if (!order) return;
-      if (order.approved) {
-        showToast('Fiyat onaylandığı için değiştirilemez.', 'warning');
-        return;
+    // --- ARIZA TESPİTİ & FİYAT ---
+    function openDiagModal(id) {
+      const o = orders.find(x => x.id === id);
+      if (!o) return;
+      document.getElementById('diagOrderId').value = id;
+      document.getElementById('diagTitle').textContent = `${o.trackingNo} • ${o.deviceModel}`;
+      document.getElementById('diagComplaint').textContent = o.issueDesc;
+      document.getElementById('diagText').value = o.diagnosis || '';
+      const price = document.getElementById('diagPrice');
+      price.value = (o.customerPrice === null || o.customerPrice === undefined) ? '' : o.customerPrice;
+      price.disabled = !!o.approved;
+      document.getElementById('diagPriceNote').textContent = o.approved ? 'Fiyat onaylandığı için değiştirilemez.' : 'Boş bırakırsanız fiyat "belirtilmedi" kalır.';
+      document.getElementById('diagModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('diagText').focus(), 50);
+    }
+
+    function closeDiagModal() { document.getElementById('diagModal').classList.add('hidden'); }
+
+    function addDiagChip(text) {
+      const t = document.getElementById('diagText');
+      t.value = t.value.trim() ? `${t.value.trim()}, ${text}` : text;
+    }
+
+    function saveDiagnosis(e) {
+      e.preventDefault();
+      const o = orders.find(x => x.id === document.getElementById('diagOrderId').value);
+      if (!o) { closeDiagModal(); return; }
+      o.diagnosis = document.getElementById('diagText').value.trim();
+      if (!o.approved) {
+        const raw = String(document.getElementById('diagPrice').value).replace(',', '.').trim();
+        if (raw === '') { o.customerPrice = null; }
+        else {
+          const p = Number(raw);
+          if (!isFinite(p) || p < 0) { showToast('Geçerli bir tutar girin.', 'warning'); return; }
+          o.customerPrice = p;
+        }
       }
-      const input = prompt(`${order.trackingNo} için yeni müşteri fiyatı (₺):`, order.customerPrice ?? '');
-      if (input === null) return;
-      const price = Number(String(input).replace(',', '.').trim());
-      if (!isFinite(price) || price < 0 || String(input).trim() === '') {
-        showToast('Geçerli bir tutar girin.', 'warning');
-        return;
-      }
-      const old = order.customerPrice;
-      order.customerPrice = price;
       saveOrders();
       renderOrders();
-      showToast(`${order.trackingNo} fiyatı ${formatCurrency(old)} → ${formatCurrency(price)} olarak güncellendi.`);
+      closeDiagModal();
+      showToast(`${o.trackingNo} arıza tespiti kaydedildi.`);
     }
 
     function toggleApproval(id) {
@@ -1909,10 +1985,15 @@
         : formatCurrency(order.customerPrice).replace(' ₺', '₺');
       const lines = [
         `Sayın ${order.customerName},`,
-        `${order.trackingNo} Numaralı ${order.deviceModel} cihazın servis durumu: ${order.status}`,
-        `Toplam Tutar: ${total}`,
-        `Bilgi İçin Bizi arayabilirsiniz`
+        `${order.trackingNo} Numaralı ${order.deviceModel} cihazın servis durumu: ${order.status}`
       ];
+      if (order.diagnosis) lines.push(`Arıza Tespiti: ${order.diagnosis}`);
+      if (order.status === 'İade Edildi') {
+        if (order.returnReason) lines.push(`İade Nedeni: ${order.returnReason}`);
+      } else {
+        lines.push(`Toplam Tutar: ${total}`);
+      }
+      lines.push(`Bilgi İçin Bizi arayabilirsiniz`);
       // Takip linki sadece ilk bilgilendirmede (Kabul Edildi) gönderilir
       if (order.status === 'Kabul Edildi') {
         const no = (String(order.trackingNo).match(/(\d+)\s*$/) || [])[1] || order.trackingNo;
