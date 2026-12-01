@@ -165,6 +165,8 @@ export default {
           status: o.status,
           createdAt: o.createdAt,
           issueDesc: o.issueDesc,
+          diagnosis: o.diagnosis || '',
+          returnReason: o.returnReason || '',
           customerPrice: o.customerPrice === undefined ? null : o.customerPrice,
           approved: !!o.approved,
           warranty: o.warranty,
